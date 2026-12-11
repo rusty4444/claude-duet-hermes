@@ -1,0 +1,8 @@
+name: duet-hermes-bridge
+version: 0.1.0
+description: Private asynchronous operator-approved Duet task queue. Stdlib SQLite and authenticated MCP HTTP; no inference provider or automatic code execution.
+author: Hermes Agent
+license: MIT
+requires_hermes: ">=0.9.0"
+platforms: [linux, macos]
+provides_tools: [duet_bridge]

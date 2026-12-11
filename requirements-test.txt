@@ -1,0 +1,2 @@
+# Optional integration tests only; core runtime has no pip dependencies.
+mcp==2.0.0

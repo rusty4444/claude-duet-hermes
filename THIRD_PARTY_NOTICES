@@ -1,0 +1,24 @@
+THIRD-PARTY NOTICES
+
+No third-party Python or JavaScript runtime dependency or source is bundled.
+The implementation uses the Python standard library, including sqlite3 and
+http.server. Python and the SQLite library in the operator's Python build retain
+their respective licences; they are not redistributed in this repository.
+
+The optional native adapter interoperates with an installed Hermes Agent using
+PluginContext.register_tool and plugins.plugin_storage.plugin_data_dir. Those
+source APIs were inspected read-only; Hermes Agent source is not bundled here.
+
+MCP and OAuth 2.0/PKCE are interoperability protocols, not bundled dependencies.
+Claude and Duet are third-party service names. This project is independent and
+makes no claim of endorsement, service availability or promotional eligibility.
+
+Optional usage reading uses Node.js 22 built-in fetch/WebSocket and standard
+modules. Node.js is not redistributed and retains its own MIT/third-party notices.
+The optional integration test dependency is the official MCP Python SDK (MIT),
+installed separately using requirements-test.txt; it and its transitive packages
+are not bundled and are not runtime requirements of the adapter.
+
+The original adapter and its read-only sanitisation logic were developed with AI
+assistance. This standalone export contains no reset-redemption implementation or
+personal dashboard source. No GPL/AGPL dependency has been added.
