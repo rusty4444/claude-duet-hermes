@@ -310,7 +310,10 @@ class Store:
             query = 'SELECT id,title,state,created FROM jobs'
             if worker:
                 query += " WHERE state='queued' OR (state='running' AND expires<=?)"
-            rows = c.execute(query + ' ORDER BY created DESC,id LIMIT 20',
+            # Workers see the oldest claimable jobs first so nothing beyond the
+            # 20-row window is starved; the owner view stays newest first.
+            order = ' ORDER BY created ASC,id LIMIT 20' if worker else ' ORDER BY created DESC,id LIMIT 20'
+            rows = c.execute(query + order,
                              (self.clock(),) if worker else ()).fetchall()
             return {'jobs': [dict(r) for r in rows], 'warning': WARNING}
 
