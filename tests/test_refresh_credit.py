@@ -115,6 +115,17 @@ class RefreshAdapterTests(unittest.TestCase):
             with store.tx() as c:
                 self.assertEqual(c.execute('SELECT count(*) FROM credit').fetchone()[0], 0)
 
+    def test_zulu_and_short_fraction_timestamps_accepted(self):
+        d = fixture(); d['duet'].update(ends_at='2027-01-09T07:59:59.5Z', resets_at='2026-12-14T15:00:00Z',
+                                      daily_status='metered', daily_limit_dollars=75,
+                                      daily_remaining_dollars=50, daily_resets_at='2026-12-12T00:00:00.12Z')
+        calls, result = self.run_read(d)
+        self.assertEqual(result, 0)
+        self.assertIn(str(refresh.timestamp('2026-12-14T15:00:00+00:00')), calls[1])
+        self.assertEqual(refresh.timestamp('2026-12-12T00:00:00.12Z'), refresh.timestamp('2026-12-12T00:00:00.120000+00:00'))
+        with self.assertRaises(RuntimeError):
+            refresh.timestamp('2026-12-12 00:00:00')
+
     def test_offer_ended_blocks_even_with_positive_credit(self):
         data = fixture()
         data['duet']['ends_at'] = '2020-01-01T00:00:00+00:00'

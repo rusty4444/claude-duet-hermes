@@ -22,6 +22,19 @@ CONFIG = Path.home() / '.config/claude-duet-hermes/config.json'
 UUID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}')
 
 
+ISO = re.compile(r'(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}:\d{2})')
+
+
+def timestamp(value):
+    """Parse the collector's ISO 8601 form on Python 3.10, which rejects 'Z' and short fractions."""
+    match = ISO.fullmatch(value) if isinstance(value, str) else None
+    if not match:
+        raise RuntimeError('Invalid provider timestamp')
+    base, fraction, zone = match.groups()
+    text = base + ('.' + fraction.ljust(6, '0') if fraction else '') + ('+00:00' if zone == 'Z' else zone)
+    return datetime.fromisoformat(text).timestamp()
+
+
 def load_config(path):
     with Path(path).expanduser().open() as stream:
         raw = stream.read(16385)
@@ -63,15 +76,15 @@ def main():
     d = snapshot['duet']
     if (d['state'] != 'available' or d['started'] is not True or d['listed_only'] is not False
             or d['daily_limit_unsure'] is not False
-            or datetime.fromisoformat(d['ends_at']).timestamp() <= time.time()):
+            or timestamp(d['ends_at']) <= time.time()):
         raise RuntimeError('Promotional allowance unavailable or daily limit unknown')
     observed = snapshot['fetched_at_ms'] / 1000
     if not 0 <= time.time() - observed <= 120:
         raise RuntimeError('Provider observation is not fresh')
     args = ['credit', 'record', '--weekly-remaining-cents', str(d['remaining_cents']),
             '--observed-at', str(observed), '--weekly-reset-at',
-            str(min(datetime.fromisoformat(d['resets_at']).timestamp(),
-                    datetime.fromisoformat(d['ends_at']).timestamp()))]
+            str(min(timestamp(d['resets_at']),
+                    timestamp(d['ends_at'])))]
     if d['daily_status'] == 'not_applicable':
         if d['daily_limit_dollars'] is not None or d['daily_remaining_dollars'] is not None:
             raise RuntimeError('Ambiguous daily allowance')
@@ -80,7 +93,7 @@ def main():
         from decimal import Decimal, ROUND_FLOOR
         daily_cents = int((Decimal(str(d['daily_remaining_dollars'])) * 100).to_integral_value(rounding=ROUND_FLOOR))
         args += ['--daily-limit', 'metered', '--daily-remaining-cents', str(daily_cents),
-                 '--daily-reset-at', str(datetime.fromisoformat(d['daily_resets_at']).timestamp())]
+                 '--daily-reset-at', str(timestamp(d['daily_resets_at']))]
     else:
         raise RuntimeError('Daily credit limit unknown')
     result = owner(*args)

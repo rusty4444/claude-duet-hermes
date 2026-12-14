@@ -190,6 +190,17 @@ class QueueTests(Fixture):
         for row in self.store.listing()['jobs']:
             self.assertEqual(set(row), {'id', 'title', 'state', 'created'})
 
+    def test_worker_listing_oldest_first_beyond_window(self):
+        first = self.ready()
+        for _ in range(22):
+            self.now += 1
+            self.queued()
+        self.meter()
+        jobs = self.store.listing(worker=True)['jobs']
+        self.assertEqual(len(jobs), 20)
+        self.assertEqual(jobs[0]['id'], first)
+        self.assertEqual(self.store.listing()['jobs'][-1]['state'], 'queued')
+
     def test_finish_bounds_and_bool(self):
         job = self.ready()
         lease = self.store.claim(job)['lease']
